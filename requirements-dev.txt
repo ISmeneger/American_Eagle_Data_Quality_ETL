@@ -1,0 +1,10 @@
+-r requirements.txt
+
+# Testing and reporting
+pytest==9.2.0
+pytest-cov==7.1.0
+allure-pytest==2.16.2
+
+# Synthetic data and code quality
+Faker==40.78.0
+ruff==0.17.8

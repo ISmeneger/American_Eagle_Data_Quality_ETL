@@ -1,0 +1,39 @@
+# Test discovery and marker validation
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+    "smoke: Check essential project functionality",
+    "unit: Test a single function or component in isolation",
+    "schema: Validate source and target schemas",
+    "dq: Check data quality rules",
+    "integration: Verify interactions between components",
+    "reconciliation: Compare source and target data",
+    "negative: Verify handling of invalid input and failures",
+    "e2e: Exercise the complete ETL pipeline",
+    "performance: Measure processing time and throughput",
+]
+
+# Code quality and formatting
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# Measure application code only when coverage is requested
+[tool.coverage.run]
+source = ["src/ae_etl"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+precision = 2
