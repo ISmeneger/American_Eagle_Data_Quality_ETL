@@ -1,0 +1,23 @@
+[
+  {
+    "order_id": 1001,
+    "customer_id": 1,
+    "status": "paid",
+    "created_at": "2026-10-01T10:00:00Z",
+    "declared_total": "99.85"
+  },
+  {
+    "order_id": 1002,
+    "customer_id": 2,
+    "status": "placed",
+    "created_at": "2026-10-02T10:00:00Z",
+    "declared_total": "69.95"
+  },
+  {
+    "order_id": 1003,
+    "customer_id": 1,
+    "status": "cancelled",
+    "created_at": "2026-10-03T10:00:00Z",
+    "declared_total": "74.95"
+  }
+]

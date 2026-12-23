@@ -1,0 +1,6 @@
+product_id,category_id,name,price,is_active
+1142_2334_200,1,AE Graphic Crew Neck Sweater,49.95,true
+AE_JEANS_001,3,AE Straight Jean,69.95,true
+AE_TEE_001,2,AE Everyday Tee,24.95,true
+AE_HOODIE_001,1,AE Fleece Hoodie,59.95,false
+AE_JEANS_002,3,AE Relaxed Jean,74.95,true
