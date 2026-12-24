@@ -13,7 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from ae_etl.database.audit import Run, audited_run
 from ae_etl.database.connection import create_db_engine
-from ae_etl.extract.reader import FIELDS, SourceError, read_batch
+from ae_etl.extract.reader import FIELDS, SourceError, SourceRecord, read_batch
 
 
 class BatchConflict(ValueError):
@@ -41,8 +41,8 @@ def _json(value: object) -> str:
     return json.dumps(value, ensure_ascii=True, allow_nan=False)
 
 
-def _store(run: Run, directory: Path) -> LoadResult:
-    batch = read_batch(directory)
+def store_batch(run: Run, batch: dict[str, list[SourceRecord]]) -> LoadResult:
+    """Store or verify a parsed delivery inside the caller's audited transaction."""
     db = run.connection
     params = {"batch": run.batch_id}
     # Serialize retries of the same delivery under PostgreSQL READ COMMITTED.
@@ -96,7 +96,7 @@ def _store(run: Run, directory: Path) -> LoadResult:
 def load_raw(engine: Engine, directory: Path, batch_id: UUID) -> LoadResult:
     """Use one batch ID per immutable delivery and one run ID per attempt."""
     with audited_run(engine, batch_id) as run:
-        return _store(run, directory)
+        return store_batch(run, read_batch(directory))
 
 
 def main() -> None:

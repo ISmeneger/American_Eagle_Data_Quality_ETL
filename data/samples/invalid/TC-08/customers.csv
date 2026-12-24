@@ -1,0 +1,4 @@
+customer_id,email
+1,demo.alex@example.test
+2,demo.sam@example.test
+3," DEMO.SAM@example.test "

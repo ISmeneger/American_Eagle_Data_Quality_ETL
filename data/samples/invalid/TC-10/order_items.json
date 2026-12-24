@@ -1,0 +1,32 @@
+[
+  {
+    "order_id": 1001,
+    "sku": "DEMO-SWEATER-M",
+    "quantity": 1,
+    "unit_price": "49.95"
+  },
+  {
+    "order_id": 1001,
+    "sku": "DEMO-TEE-S",
+    "quantity": 2,
+    "unit_price": "24.95"
+  },
+  {
+    "order_id": 1002,
+    "sku": "DEMO-JEANS-32",
+    "quantity": 1,
+    "unit_price": "69.95"
+  },
+  {
+    "order_id": 1003,
+    "sku": "DEMO-JEANS2-34",
+    "quantity": 1,
+    "unit_price": "74.95"
+  },
+  {
+    "order_id": 9999,
+    "sku": "DEMO-SWEATER-M",
+    "quantity": 1,
+    "unit_price": "49.95"
+  }
+]
