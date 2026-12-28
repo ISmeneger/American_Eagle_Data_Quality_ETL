@@ -12,6 +12,18 @@ from sqlalchemy.exc import SQLAlchemyError
 from ae_etl.extract.reader import FIELDS, SourceError
 
 
+class BatchConflict(ValueError):
+    """The batch ID is already associated with a different RAW snapshot."""
+
+
+class ReconciliationError(ValueError):
+    """DQ-009 failed before transaction commit."""
+
+
+class CoreConflict(ValueError):
+    """A CORE key already belongs to different business data."""
+
+
 @dataclass(frozen=True, slots=True)
 class Run:
     batch_id: UUID
@@ -21,6 +33,12 @@ class Run:
 
 def _failure_summary(error: BaseException) -> str:
     """Keep raw inputs, SQL parameters and arbitrary exception messages out of audit."""
+    if isinstance(error, BatchConflict):
+        return "DQ-010: RAW snapshot conflict"
+    if isinstance(error, ReconciliationError):
+        return "DQ-009: source-to-target mismatch"
+    if isinstance(error, CoreConflict):
+        return "CORE data conflict"
     if isinstance(error, SourceError):
         name = str(error).partition(":")[0]
         source = name if name in FIELDS else "unknown file"

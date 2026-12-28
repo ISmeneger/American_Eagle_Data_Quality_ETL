@@ -11,13 +11,9 @@ from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
-from ae_etl.database.audit import Run, audited_run
+from ae_etl.database.audit import BatchConflict, Run, audited_run
 from ae_etl.database.connection import create_db_engine
 from ae_etl.extract.reader import FIELDS, SourceError, SourceRecord, read_batch
-
-
-class BatchConflict(ValueError):
-    """The batch ID is already associated with a different RAW snapshot."""
 
 
 @dataclass(frozen=True)
