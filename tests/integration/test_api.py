@@ -55,6 +55,7 @@ def http():
     "query",
     [
         "page=0",
+        "page=1000001",
         "limit=101",
         "limit=0",
         "page=-1",
@@ -86,6 +87,34 @@ def test_routes(http, port, method, path, status):
     assert response.status_code == status and "error" in response.json()
     if status == 405:
         assert response.headers["Allow"] == "GET"
+
+
+def test_health_contract(http, port):
+    response = http.get(f"http://127.0.0.1:{port}/health", timeout=3)
+    assert response.status_code == 200
+    assert response.headers["Content-Type"].split(";")[0] == "application/json"
+    body = response.json()
+    assert body["status"] == "ok"
+    snapshot = body["snapshot"]
+    assert isinstance(snapshot, str) and len(snapshot) == 32
+    assert all(c in "0123456789abcdef" for c in snapshot)
+
+
+def test_default_pagination(http, port):
+    response = http.get(f"http://127.0.0.1:{port}/v1/orders", timeout=3)
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["page"], body["limit"], body["total"]) == (1, 100, 3)
+    assert [item["order_id"] for item in body["items"]] == [1001, 1002, 1003]
+
+
+def test_last_allowed_page(http, port):
+    url = f"http://127.0.0.1:{port}/v1/orders?page=1000000&limit=1"
+    response = http.get(url, timeout=3)
+    assert response.status_code == 200
+    body = response.json()
+    assert (body["page"], body["limit"], body["total"]) == (1_000_000, 1, 3)
+    assert body["items"] == []
 
 
 def test_pages(http, port):
@@ -163,12 +192,13 @@ def test_failed_page(port, tmp_path, monkeypatch, failure):
         elif failure == "html":
             response.headers["Content-Type"] = "text/html"
         elif failure in ("json", "duplicate"):
-            response._content = b"{" if failure == "json" else b'{"a":1,"a":2}'
+            # Without duplicate-key detection the second page would be valid.
+            response._content = b"{" if failure == "json" else b'{"page":2,' + response.content[1:]
             return response
         elif failure == "fields":
             del data["page"]
         elif failure == "metadata":
-            data["page"] = True
+            data["page"] = float(data["page"])  # Same value, wrong JSON number format.
         elif failure == "snapshot":
             data["snapshot"] = "new"
         elif failure == "total":
