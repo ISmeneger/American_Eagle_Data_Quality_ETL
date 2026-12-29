@@ -1,0 +1,96 @@
+name: ETL CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ae_data_quality
+          POSTGRES_USER: ae_etl_user
+          POSTGRES_PASSWORD: disposable_ci_only
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U ae_etl_user -d ae_data_quality"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_DB: ae_data_quality
+      POSTGRES_USER: ae_etl_user
+      POSTGRES_PASSWORD: disposable_ci_only
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Check code and formatting
+        run: |
+          python -m ruff check src tests
+          python -m ruff format --check src tests
+
+      - name: Initialize PostgreSQL
+        shell: bash
+        env:
+          PGPORT: ${{ job.services.postgres.ports['5432'] }}
+          PGHOST: ${{ env.POSTGRES_HOST }}
+          PGUSER: ${{ env.POSTGRES_USER }}
+          PGPASSWORD: ${{ env.POSTGRES_PASSWORD }}
+        run: |
+          for file in sql/0{1..7}_*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -d "$POSTGRES_DB" -f "$file"
+          done
+
+      - name: Run regression and enforce full Python coverage
+        id: tests
+        env:
+          POSTGRES_PORT: ${{ job.services.postgres.ports['5432'] }}
+        run: |
+          python -m pytest -q --cov --cov-report=term-missing \
+            --cov-report=xml:coverage.xml --cov-fail-under=100 \
+            --junitxml=junit.xml --alluredir=allure-results --clean-alluredir
+
+      - name: Generate standalone Allure report
+        if: ${{ !cancelled() && hashFiles('allure-results/*-result.json') != '' }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/allure" --no-audit --no-fund allure-commandline@2.34.1
+          bash "$RUNNER_TEMP/allure/node_modules/allure-commandline/dist/bin/allure" generate allure-results --clean --single-file -o allure-report
+          test -s allure-report/index.html
+
+      - name: Save reports and test results
+        if: ${{ !cancelled() && steps.tests.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: etl-results-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            allure-report/index.html
+            allure-results/
+            coverage.xml
+            junit.xml

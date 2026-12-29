@@ -1,5 +1,6 @@
 # American Eagle — Data Quality & ETL Testing
 
+[![ETL CI](https://github.com/ISmeneger/American_Eagle_Data_Quality_ETL/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ISmeneger/American_Eagle_Data_Quality_ETL/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 
 **Тестирование качества данных и ETL-процессов интернет-магазина**
@@ -326,9 +327,13 @@ Get-Content -Raw -Encoding UTF8 .\sql\checks\04_verify_mart.sql |
 
 Если при расчёте выручки пропустить фильтр по статусу, отчёт покажет 244,75 USD. Завышение на **144,90 USD** останется незамеченным при проверке количества строк. Чтобы обнаружить ошибку, тест должен независимо сверить состав оплаченных заказов и итоговую сумму.
 
-## Дальнейшее развитие
+## Непрерывная интеграция
 
-- Настроить запуск тестов и публикацию отчётов Allure в GitHub Actions.
+[ETL CI](.github/workflows/ci.yml) запускается при отправке изменений в `main` и для pull request в эту ветку. Для ручного запуска откройте [Actions → ETL CI](https://github.com/ISmeneger/American_Eagle_Data_Quality_ETL/actions/workflows/ci.yml) и выберите **Run workflow**.
+
+Каждый запуск получает отдельный PostgreSQL 16. Задание проверяет код и форматирование через Ruff, выполняет SQL-скрипты 01–07 по порядку и запускает основную регрессию на Python 3.12. Порог покрытия строк и ветвей Python-кода в `src/ae_etl` составляет 100 %. Замеры производительности и коллекцию Postman запускают отдельно. Локальный файл `.env` для CI не нужен.
+
+В разделе **Artifacts** на странице запуска скачайте `etl-results-<run_id>-<run_attempt>` и распакуйте архив. Откройте `allure-report/index.html` в браузере. В архив также входят исходные результаты Allure, `coverage.xml` и `junit.xml`. Срок хранения — 14 дней. Если тесты завершатся с ошибкой, workflow сохранит доступные результаты. Для формирования HTML нужен хотя бы один результат Allure.
 
 ## Технологии проекта и планируемые инструменты
 
