@@ -1,0 +1,614 @@
+{
+  "info": {
+    "name": "AE ETL | Local API v1",
+    "description": "Run in order against the default valid sample. Start with Health to capture the snapshot.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "aeBase",
+      "value": "http://127.0.0.1:8765",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 | Health",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/health",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | Health\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body.status).to.equal(\"ok\");",
+              "    pm.expect(body.snapshot).to.match(/^[a-f0-9]{32}$/);",
+              "    pm.collectionVariables.set(\"aeSnapshot\",body.snapshot);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 | customers",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/customers",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | customers\", function () {",
+              "    const body = pm.response.json();",
+              "    const expected = {",
+              "    \"page\": 1,",
+              "    \"limit\": 100,",
+              "    \"total\": 3,",
+              "    \"items\": [",
+              "        {",
+              "            \"customer_id\": \"1\",",
+              "            \"email\": \"demo.alex@example.test\"",
+              "        },",
+              "        {",
+              "            \"customer_id\": \"2\",",
+              "            \"email\": \"demo.sam@example.test\"",
+              "        },",
+              "        {",
+              "            \"customer_id\": \"3\",",
+              "            \"email\": \"demo.jordan@example.test\"",
+              "        }",
+              "    ]",
+              "};",
+              "    expected.snapshot = pm.collectionVariables.get(\"aeSnapshot\");",
+              "    pm.expect(body).to.deep.equal(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 | categories",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/categories",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | categories\", function () {",
+              "    const body = pm.response.json();",
+              "    const expected = {",
+              "    \"page\": 1,",
+              "    \"limit\": 100,",
+              "    \"total\": 3,",
+              "    \"items\": [",
+              "        {",
+              "            \"category_id\": \"1\",",
+              "            \"name\": \"Men\"",
+              "        },",
+              "        {",
+              "            \"category_id\": \"2\",",
+              "            \"name\": \"Women\"",
+              "        },",
+              "        {",
+              "            \"category_id\": \"3\",",
+              "            \"name\": \"Jeans\"",
+              "        }",
+              "    ]",
+              "};",
+              "    expected.snapshot = pm.collectionVariables.get(\"aeSnapshot\");",
+              "    pm.expect(body).to.deep.equal(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 | products",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/products",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | products\", function () {",
+              "    const body = pm.response.json();",
+              "    const expected = {",
+              "    \"page\": 1,",
+              "    \"limit\": 100,",
+              "    \"total\": 5,",
+              "    \"items\": [",
+              "        {",
+              "            \"product_id\": \"1142_2334_200\",",
+              "            \"category_id\": \"1\",",
+              "            \"name\": \"AE Graphic Crew Neck Sweater\",",
+              "            \"price\": \"49.95\",",
+              "            \"is_active\": \"true\"",
+              "        },",
+              "        {",
+              "            \"product_id\": \"AE_JEANS_001\",",
+              "            \"category_id\": \"3\",",
+              "            \"name\": \"AE Straight Jean\",",
+              "            \"price\": \"69.95\",",
+              "            \"is_active\": \"true\"",
+              "        },",
+              "        {",
+              "            \"product_id\": \"AE_TEE_001\",",
+              "            \"category_id\": \"2\",",
+              "            \"name\": \"AE Everyday Tee\",",
+              "            \"price\": \"24.95\",",
+              "            \"is_active\": \"true\"",
+              "        },",
+              "        {",
+              "            \"product_id\": \"AE_HOODIE_001\",",
+              "            \"category_id\": \"1\",",
+              "            \"name\": \"AE Fleece Hoodie\",",
+              "            \"price\": \"59.95\",",
+              "            \"is_active\": \"false\"",
+              "        },",
+              "        {",
+              "            \"product_id\": \"AE_JEANS_002\",",
+              "            \"category_id\": \"3\",",
+              "            \"name\": \"AE Relaxed Jean\",",
+              "            \"price\": \"74.95\",",
+              "            \"is_active\": \"true\"",
+              "        }",
+              "    ]",
+              "};",
+              "    expected.snapshot = pm.collectionVariables.get(\"aeSnapshot\");",
+              "    pm.expect(body).to.deep.equal(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 | inventory",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/inventory",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | inventory\", function () {",
+              "    const body = pm.response.json();",
+              "    const expected = {",
+              "    \"page\": 1,",
+              "    \"limit\": 100,",
+              "    \"total\": 6,",
+              "    \"items\": [",
+              "        {",
+              "            \"sku\": \"DEMO-SWEATER-M\",",
+              "            \"product_id\": \"1142_2334_200\",",
+              "            \"size\": \"M\",",
+              "            \"stock_quantity\": \"8\"",
+              "        },",
+              "        {",
+              "            \"sku\": \"DEMO-SWEATER-L\",",
+              "            \"product_id\": \"1142_2334_200\",",
+              "            \"size\": \"L\",",
+              "            \"stock_quantity\": \"0\"",
+              "        },",
+              "        {",
+              "            \"sku\": \"DEMO-JEANS-32\",",
+              "            \"product_id\": \"AE_JEANS_001\",",
+              "            \"size\": \"32\",",
+              "            \"stock_quantity\": \"3\"",
+              "        },",
+              "        {",
+              "            \"sku\": \"DEMO-TEE-S\",",
+              "            \"product_id\": \"AE_TEE_001\",",
+              "            \"size\": \"S\",",
+              "            \"stock_quantity\": \"20\"",
+              "        },",
+              "        {",
+              "            \"sku\": \"DEMO-HOODIE-M\",",
+              "            \"product_id\": \"AE_HOODIE_001\",",
+              "            \"size\": \"M\",",
+              "            \"stock_quantity\": \"0\"",
+              "        },",
+              "        {",
+              "            \"sku\": \"DEMO-JEANS2-34\",",
+              "            \"product_id\": \"AE_JEANS_002\",",
+              "            \"size\": \"34\",",
+              "            \"stock_quantity\": \"2\"",
+              "        }",
+              "    ]",
+              "};",
+              "    expected.snapshot = pm.collectionVariables.get(\"aeSnapshot\");",
+              "    pm.expect(body).to.deep.equal(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 | orders",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/orders",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | orders\", function () {",
+              "    const body = pm.response.json();",
+              "    const expected = {",
+              "    \"page\": 1,",
+              "    \"limit\": 100,",
+              "    \"total\": 3,",
+              "    \"items\": [",
+              "        {",
+              "            \"order_id\": 1001,",
+              "            \"customer_id\": 1,",
+              "            \"status\": \"paid\",",
+              "            \"created_at\": \"2026-10-01T10:00:00Z\",",
+              "            \"declared_total\": \"99.85\"",
+              "        },",
+              "        {",
+              "            \"order_id\": 1002,",
+              "            \"customer_id\": 2,",
+              "            \"status\": \"placed\",",
+              "            \"created_at\": \"2026-10-02T10:00:00Z\",",
+              "            \"declared_total\": \"69.95\"",
+              "        },",
+              "        {",
+              "            \"order_id\": 1003,",
+              "            \"customer_id\": 1,",
+              "            \"status\": \"cancelled\",",
+              "            \"created_at\": \"2026-10-03T10:00:00Z\",",
+              "            \"declared_total\": \"74.95\"",
+              "        }",
+              "    ]",
+              "};",
+              "    expected.snapshot = pm.collectionVariables.get(\"aeSnapshot\");",
+              "    pm.expect(body).to.deep.equal(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 | orders page 1",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/orders?page=1&limit=2",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | orders page 1\", function () {",
+              "    const body = pm.response.json();",
+              "    const expected = {",
+              "    \"page\": 1,",
+              "    \"limit\": 2,",
+              "    \"total\": 3,",
+              "    \"items\": [",
+              "        {",
+              "            \"order_id\": 1001,",
+              "            \"customer_id\": 1,",
+              "            \"status\": \"paid\",",
+              "            \"created_at\": \"2026-10-01T10:00:00Z\",",
+              "            \"declared_total\": \"99.85\"",
+              "        },",
+              "        {",
+              "            \"order_id\": 1002,",
+              "            \"customer_id\": 2,",
+              "            \"status\": \"placed\",",
+              "            \"created_at\": \"2026-10-02T10:00:00Z\",",
+              "            \"declared_total\": \"69.95\"",
+              "        }",
+              "    ]",
+              "};",
+              "    expected.snapshot = pm.collectionVariables.get(\"aeSnapshot\");",
+              "    pm.expect(body).to.deep.equal(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 | orders page 2",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/orders?page=2&limit=2",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | orders page 2\", function () {",
+              "    const body = pm.response.json();",
+              "    const expected = {",
+              "    \"page\": 2,",
+              "    \"limit\": 2,",
+              "    \"total\": 3,",
+              "    \"items\": [",
+              "        {",
+              "            \"order_id\": 1003,",
+              "            \"customer_id\": 1,",
+              "            \"status\": \"cancelled\",",
+              "            \"created_at\": \"2026-10-03T10:00:00Z\",",
+              "            \"declared_total\": \"74.95\"",
+              "        }",
+              "    ]",
+              "};",
+              "    expected.snapshot = pm.collectionVariables.get(\"aeSnapshot\");",
+              "    pm.expect(body).to.deep.equal(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 | orders page 3",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/orders?page=3&limit=2",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | orders page 3\", function () {",
+              "    const body = pm.response.json();",
+              "    const expected = {",
+              "    \"page\": 3,",
+              "    \"limit\": 2,",
+              "    \"total\": 3,",
+              "    \"items\": []",
+              "};",
+              "    expected.snapshot = pm.collectionVariables.get(\"aeSnapshot\");",
+              "    pm.expect(body).to.deep.equal(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 | order_items",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/order_items",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | order_items\", function () {",
+              "    const body = pm.response.json();",
+              "    const expected = {",
+              "    \"page\": 1,",
+              "    \"limit\": 100,",
+              "    \"total\": 4,",
+              "    \"items\": [",
+              "        {",
+              "            \"order_id\": 1001,",
+              "            \"sku\": \"DEMO-SWEATER-M\",",
+              "            \"quantity\": 1,",
+              "            \"unit_price\": \"49.95\"",
+              "        },",
+              "        {",
+              "            \"order_id\": 1001,",
+              "            \"sku\": \"DEMO-TEE-S\",",
+              "            \"quantity\": 2,",
+              "            \"unit_price\": \"24.95\"",
+              "        },",
+              "        {",
+              "            \"order_id\": 1002,",
+              "            \"sku\": \"DEMO-JEANS-32\",",
+              "            \"quantity\": 1,",
+              "            \"unit_price\": \"69.95\"",
+              "        },",
+              "        {",
+              "            \"order_id\": 1003,",
+              "            \"sku\": \"DEMO-JEANS2-34\",",
+              "            \"quantity\": 1,",
+              "            \"unit_price\": \"74.95\"",
+              "        }",
+              "    ]",
+              "};",
+              "    expected.snapshot = pm.collectionVariables.get(\"aeSnapshot\");",
+              "    pm.expect(body).to.deep.equal(expected);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 | Zero page",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/orders?page=0",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | Zero page\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.deep.equal({error:\"invalid_pagination\"});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 | Excess limit",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/orders?limit=101",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | Excess limit\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.deep.equal({error:\"invalid_pagination\"});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 | Missing resource",
+      "request": {
+        "method": "GET",
+        "url": "{{aeBase}}/v1/missing",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | Missing resource\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.deep.equal({error:\"not_found\"});",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 | Read only",
+      "request": {
+        "method": "POST",
+        "url": "{{aeBase}}/v1/orders",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 405\", () => pm.response.to.have.status(405));",
+              "pm.test(\"JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/i));",
+              "pm.test(\"Contract | Read only\", function () {",
+              "    const body = pm.response.json();",
+              "    pm.expect(body).to.deep.equal({error:\"method_not_allowed\"}); pm.expect(pm.response.headers.get(\"Allow\")).to.equal(\"GET\");",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
