@@ -27,7 +27,9 @@ class LoadResult:
 def _json(value: object) -> str:
     """Serialize parsed JSON deterministically without rounding Decimal to float."""
     if isinstance(value, Decimal):
-        return str(value)
+        # Keep 1e0 distinct from the integer 1 when JSON is parsed again (DQ-003).
+        token = str(value)
+        return token if "." in token or "e" in token.lower() else token + "e0"
     if isinstance(value, dict):
         return (
             "{" + ",".join(json.dumps(k) + ":" + _json(v) for k, v in sorted(value.items())) + "}"

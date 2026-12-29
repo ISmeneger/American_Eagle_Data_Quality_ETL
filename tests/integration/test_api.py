@@ -2,6 +2,7 @@
 
 import json
 import runpy
+import shutil
 import sys
 from contextlib import contextmanager
 from decimal import Decimal
@@ -15,6 +16,7 @@ import requests
 from sqlalchemy import create_engine
 
 from ae_etl import local_api as api
+from ae_etl.database.audit import BatchConflict
 from ae_etl.database.core import load_core
 from ae_etl.extract import api as client
 from ae_etl.extract.reader import SourceError, read_batch
@@ -289,3 +291,34 @@ def test_module_help(module, monkeypatch, capsys):
         runpy.run_module(module, run_name="__main__")
     assert exit_info.value.code == 0
     assert "--port" in capsys.readouterr().out
+
+
+@pytest.mark.e2e
+def test_exponent_quantity_preserves_rejection_on_replay(api_db, tmp_path):
+    """A decimal token must not become an accepted integer through RAW or HTTP."""
+    source = shutil.copytree(api.SAMPLE, tmp_path / "source")
+    path = source / "order_items.json"
+    original = path.read_text(encoding="utf-8")
+    path.write_text(
+        original.replace('"quantity": 1', '"quantity": 1e0', 1), encoding="utf-8", newline="\n"
+    )
+    output = tmp_path / "download"
+    batch = uuid4()
+    first = load_core(api_db, source, batch)
+    with running(source) as port:
+        client.download(output, port=port, limit=2)
+    repeat = load_core(api_db, output, batch)
+    assert first.rejected == repeat.rejected == 3
+    assert first.revenue == repeat.revenue == Decimal("0.00")
+    assert repeat.inserted_raw == sum(repeat.inserted_core.values()) == 0
+    for folder in (source, output):
+        quantity = read_batch(folder)["order_items.json"][0].values["quantity"]
+        assert isinstance(quantity, Decimal) and quantity == 1
+    with api_db.connect() as db:
+        raw = db.exec_driver_sql(
+            "SELECT payload::text FROM raw.order_items WHERE record_number = 1"
+        ).scalar_one()
+        assert isinstance(json.loads(raw, parse_float=Decimal)["quantity"], Decimal)
+        assert db.exec_driver_sql("SELECT count(*) FROM mart.daily_sales").scalar_one() == 0
+    with pytest.raises(BatchConflict):
+        load_core(api_db, api.SAMPLE, batch)
