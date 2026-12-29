@@ -3,11 +3,15 @@
 [![ETL CI](https://github.com/ISmeneger/American_Eagle_Data_Quality_ETL/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ISmeneger/American_Eagle_Data_Quality_ETL/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 
-**Тестирование качества данных и ETL-процессов интернет-магазина**
+Учебный проект по тестированию ETL на синтетических данных интернет-магазина. Загрузчик получает данные о покупателях, категориях, товарах, остатках, заказах и их позициях из четырёх CSV-файлов и двух JSON-файлов. Этот же пакет можно получить через [локальный REST API](docs/REST_API.md). Тесты проверяют, какие записи попали в PostgreSQL 16 и как отклонённые заказы повлияли на выручку.
 
-**692 теста основной регрессии и 3 отдельных теста производительности.** Проект загружает четыре CSV и два JSON в PostgreSQL 16, проверяет качество данных и сверяет принятые записи с шестью таблицами CORE. Три SQL-представления показывают продажи по дням, товарам и покупателям. В журнале можно проследить путь от ошибки в исходном файле до изменения выручки за конкретный запуск.
+**692 теста pytest** · [Запуск без базы](#локальный-запуск) · [Проверки и результаты](#тесты-и-результаты) · [Отчёты CI](#непрерывная-интеграция) · [Коллекция Postman](docs/REST_API.md#postman)
+
+## Два примера проверок
 
 В [сценарии TC-14](data/samples/invalid/TC-14/order_items.json) у одной позиции заказа 1001 нулевое количество и отрицательная цена. Загрузчик отклоняет весь заказ вместе с обеими позициями. Из 24 записей принята 21, отклонены 3, в журнале 4 причины. Единственный оплаченный заказ исключён из расчёта, поэтому выручка пакета равна 0,00 USD.
+
+В [сквозном тесте REST API](tests/integration/test_api.py) количество товара записано как `1e0`. По правилу DQ-003 поле `quantity` требует целого числа в JSON без десятичной точки и экспоненты. Раньше при передаче через API значение превращалось в `1`, и повторная загрузка того же пакета добавляла 99,85 USD к выручке. После [исправления](https://github.com/ISmeneger/American_Eagle_Data_Quality_ETL/commit/9ac4164a46148b747050bc1446066bd1b50eb0bb) оба способа загрузки дают одинаковый результат. Отклонены три записи, выручка пакета равна 0,00 USD.
 
 [Правила качества](docs/DATA_QUALITY_RULES.md) · [Контракт CORE](docs/CORE_LOAD_CONTRACT.md) · [Примеры ошибок](data/samples/invalid/README.md) · [Сверка CORE](sql/checks/03_verify_core_load.sql) · [Контракт MART](docs/MART_CONTRACT.md) · [Сверка MART](sql/checks/04_verify_mart.sql) · [Генерация данных и замеры ETL](docs/GENERATED_DATA.md)
 
@@ -15,7 +19,8 @@
 
 ```mermaid
 flowchart TD
-    A["CSV и JSON"] --> B["Проверка структуры"]
+    API["Локальный REST API"] -->|Клиент Requests| A["CSV и JSON"]
+    A --> B["Проверка структуры"]
     B -->|Ошибка| F["Статус failed"]
     B -->|Успех| C["Запись или сверка RAW · DQ-010"]
     C --> D["Проверки DQ-002–DQ-008"]
@@ -92,7 +97,10 @@ flowchart TD
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
 .\.venv\Scripts\python.exe -m pytest -q tests/unit tests/data_quality
+.\.venv\Scripts\python.exe -m pytest -q tests/integration/test_api.py -m "not e2e"
 ```
+
+Первая команда pytest запускает 433 теста модулей и качества данных. Вторая запускает 38 проверок API и исключает три сквозных сценария с PostgreSQL. Тесты сами запускают локальный HTTP-сервер. Все эти проверки входят в основную регрессию.
 
 ### 2. Запустить PostgreSQL 16
 
@@ -335,7 +343,7 @@ Get-Content -Raw -Encoding UTF8 .\sql\checks\04_verify_mart.sql |
 
 В разделе **Artifacts** на странице запуска скачайте `etl-results-<run_id>-<run_attempt>` и распакуйте архив. Откройте `allure-report/index.html` в браузере. В архив также входят исходные результаты Allure, `coverage.xml` и `junit.xml`. Срок хранения — 14 дней. Если тесты завершатся с ошибкой, workflow сохранит доступные результаты. Для формирования HTML нужен хотя бы один результат Allure.
 
-## Технологии проекта и планируемые инструменты
+## Технологии проекта
 
 | Задача | Инструменты |
 |---|---|
@@ -347,7 +355,6 @@ Get-Content -Raw -Encoding UTF8 .\sql\checks\04_verify_mart.sql |
 | Автоматизация тестов и отчётность | pytest, pytest-cov, Allure Report |
 | Воспроизводимое окружение | Docker, Docker Compose |
 | Проверка кода и непрерывная интеграция | Ruff, GitHub Actions |
-| Визуализация | Matplotlib |
 
 ## Связанные проекты American Eagle
 
